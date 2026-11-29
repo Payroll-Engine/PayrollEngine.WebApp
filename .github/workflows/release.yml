@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       pe_version:
-        description: 'PE library version (defaults to app version if not set)'
+        description: 'Platform library version (empty: keep PayrollEngineVersion of Directory.Build.props)'
         required: false
 
 permissions:
@@ -51,10 +51,6 @@ jobs:
             PE_VERSION="${{ github.event.client_payload.pe_version }}"
           else
             PE_VERSION="${{ inputs.pe_version }}"
-          fi
-          # Default pe_version to version if not set (initial release: both identical)
-          if [ -z "${PE_VERSION}" ]; then
-            PE_VERSION="${VERSION}"
           fi
 
           if [[ "$VERSION" == *-* ]]; then
@@ -153,8 +149,12 @@ jobs:
           fi
 
           PE_VERSION="${{ steps.params.outputs.pe_version }}"
-          sed -i "s|<PayrollEngineVersion>[^<]*</PayrollEngineVersion>|<PayrollEngineVersion>${PE_VERSION}</PayrollEngineVersion>|" Directory.Build.props
-          echo "✅ PayrollEngineVersion → ${PE_VERSION}"
+          if [ -n "${PE_VERSION}" ]; then
+            sed -i "s|<PayrollEngineVersion>[^<]*</PayrollEngineVersion>|<PayrollEngineVersion>${PE_VERSION}</PayrollEngineVersion>|" Directory.Build.props
+            echo "✅ PayrollEngineVersion → ${PE_VERSION}"
+          else
+            echo "ℹ️ PayrollEngineVersion kept"
+          fi
 
           grep '<Version>\|<PayrollEngineVersion>' Directory.Build.props
 
